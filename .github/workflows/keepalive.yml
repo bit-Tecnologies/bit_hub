@@ -2,7 +2,7 @@ name: bit Hub Supabase Keep-Alive
 
 on:
   schedule:
-    # Запуск каждые 3 дня в 00:00 UTC
+    # Каждые 3 дня (бесплатный проект засыпает после 7 дней без активности)
     - cron: '0 0 */3 * *'
   # Кнопка для ручного запуска
   workflow_dispatch:
@@ -11,27 +11,46 @@ jobs:
   ping-and-restore:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping and Wakeup Supabase
+      - name: Ping database and restore if paused
         env:
+          # Публичный (anon / publishable) ключ — тот же, что зашит в приложение.
+          ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          # Нужен только для восстановления спящего проекта.
           TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PROJECT_REF: "ktxnkbfhnsfdkchchsch"
-
         run: |
-          echo "Checking bit Hub database status ($PROJECT_REF)..."
-
-          # 1. Пингуем базу
-          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://${PROJECT_REF}.supabase.co/rest/v1/" || true)
-          echo "HTTP Status: $HTTP_STATUS"
-
-          # 2. Если спит (503, 500 или нет ответа) — шлем Management API команду на подъем
-          if [ "$HTTP_STATUS" -eq 503 ] || [ "$HTTP_STATUS" -eq 500 ] || [ "$HTTP_STATUS" -eq 000 ]; then
-            echo "Database is sleeping! Sending RESTORE command..."
-
-            RESTORE_RESP=$(curl -s -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/restore" \
-              -H "Authorization: Bearer $TOKEN" \
-              -H "Content-Type: application/json")
-
-            echo "Management API response: $RESTORE_RESP"
-          else
-            echo "Database for bit Hub is active and healthy!"
+          if [ -z "$ANON_KEY" ]; then
+            echo "::error::Secret SUPABASE_ANON_KEY is not set. Without an API key the request is rejected by the gateway (401) and does not count as database activity."
+            exit 1
           fi
+
+          # Реальный запрос к таблице каталога. Без ключа шлюз отвечает 401,
+          # не доходя до базы, и это не считается активностью.
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" -m 30 \
+            -H "apikey: $ANON_KEY" \
+            -H "Authorization: Bearer $ANON_KEY" \
+            "https://${PROJECT_REF}.supabase.co/rest/v1/apps?select=id&limit=1" || true)
+          echo "HTTP status: $STATUS"
+
+          if [ "$STATUS" = "200" ]; then
+            echo "Database is active: catalog query succeeded."
+            exit 0
+          fi
+
+          # Любой не-200: пробуем поднять проект (540 — проект на паузе, 5xx/000 — недоступен)
+          echo "::warning::Catalog query returned $STATUS. Sending RESTORE command..."
+          if [ -n "$TOKEN" ]; then
+            RESTORE_HTTP=$(curl -s -o restore.json -w "%{http_code}" -X POST \
+              "https://api.supabase.com/v1/projects/$PROJECT_REF/restore" \
+              -H "Authorization: Bearer $TOKEN" \
+              -H "Content-Type: application/json" || true)
+            echo "Management API HTTP $RESTORE_HTTP"
+            head -c 300 restore.json || true
+            echo
+          else
+            echo "::warning::SUPABASE_ACCESS_TOKEN is not set, restore skipped."
+          fi
+
+          # Намеренно красим запуск: GitHub пришлёт письмо о падении workflow.
+          echo "::error::bit Hub catalog is not healthy (status $STATUS). Check the project in the Supabase dashboard."
+          exit 1
