@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import com.bit.bithub.components.*
 import com.bit.bithub.data.App
-import com.bit.bithub.data.MockData
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -84,31 +83,6 @@ fun HomeScreen(
 
             item {
                 WideAppSection("Выбор редакции", recommended, onAppClick)
-            }
-
-            item {
-                Column(modifier = Modifier.padding(vertical = 16.dp)) {
-                    Text(
-                        "События и новости",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-                    )
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(MockData.newsList.size) { index ->
-                            val news = MockData.newsList[index]
-                            NewsCard(
-                                title = news.title,
-                                description = news.description,
-                                imageUrl = news.imageUrl,
-                                onClick = news.onClick
-                            )
-                        }
-                    }
-                }
             }
 
             item {
