@@ -13,14 +13,14 @@ jobs:
     steps:
       - name: Ping database and restore if paused
         env:
-          # Публичный (anon / publishable) ключ — тот же, что зашит в приложение.
-          ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          # Публичный (anon / publishable) ключ — тот же, что собирается в приложение (release.yml).
+          ANON_KEY: ${{ secrets.SUPABASE_KEY }}
           # Нужен только для восстановления спящего проекта.
           TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PROJECT_REF: "ktxnkbfhnsfdkchchsch"
         run: |
           if [ -z "$ANON_KEY" ]; then
-            echo "::error::Secret SUPABASE_ANON_KEY is not set. Without an API key the request is rejected by the gateway (401) and does not count as database activity."
+            echo "::error::Secret SUPABASE_KEY is not set. Without an API key the request is rejected by the gateway (401) and does not count as database activity."
             exit 1
           fi
 
