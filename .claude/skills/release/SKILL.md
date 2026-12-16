@@ -67,6 +67,7 @@ gh api -X POST repos/bit-Tecnologies/bit_hub/actions/workflows/release.yml/dispa
   ID=$(gh api repos/bit-Tecnologies/bit_hub/releases/tags/v<версия> --jq .id)
   gh api -X PATCH repos/bit-Tecnologies/bit_hub/releases/$ID -F prerelease=false
   ```
+- **Облачная сессия не может менять релизы**: `PATCH` возвращает 403 «Creating, editing, or deleting releases is not permitted for this session type». Обходить это нельзя (в том числе запуском `release.yml` с `prerelease=false`). Тогда скажи владельцу: «на странице релиза v<версия> нажмите Edit, снимите «Set as a pre-release», отметьте «Set as the latest release», сохраните», и после его ответа выполни проверку ниже. Локальная сессия с правами на релизы публикует командой выше сама.
 - Проверить: `gh api repos/bit-Tecnologies/bit_hub/releases/latest --jq '[.tag_name,.prerelease]'` вернул этот тег. Сказать владельцу, что релиз виден людям. Сайт обновится сам.
 
 ## Чего не делать никогда
