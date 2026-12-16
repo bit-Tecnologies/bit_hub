@@ -28,38 +28,6 @@ import com.bit.bithub.data.App
 private val defaultIconColor = Color(0xFF2C6CFF)
 
 @Composable
-fun NewsCard(title: String, description: String, imageUrl: String, onClick: () -> Unit) {
-    ElevatedCard(
-        modifier = Modifier
-            .width(280.dp)
-            .height(180.dp)
-            .clickable(onClick = onClick)
-            .animateContentSize(),
-        shape = RoundedCornerShape(24.dp)
-    ) {
-        Box {
-            AsyncImage(
-                model = imageUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            Box(
-                modifier = Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))
-                    )
-                )
-            )
-            Column(modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-                Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(description, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
-}
-
-@Composable
 fun PromoBanner(title: String, subtitle: String, imageUrl: String, onClick: () -> Unit) {
     ElevatedCard(
         modifier = Modifier
@@ -259,7 +227,7 @@ fun AppListItem(
         },
         supportingContent = {
             Text(
-                text = "${app.developer} • ${app.rating} ★",
+                text = app.rating?.let { "${app.developer} • $it ★" } ?: app.developer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

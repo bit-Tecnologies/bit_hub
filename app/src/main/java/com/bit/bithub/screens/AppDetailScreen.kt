@@ -291,10 +291,12 @@ private fun AppStats(app: App) {
             modifier = Modifier.padding(vertical = 16.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                AppStatItem("${app.rating} ★", "Рейтинг")
+            app.rating?.let { rating ->
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    AppStatItem("$rating ★", "Рейтинг")
+                }
+                VerticalDivider(Modifier.height(32.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
             }
-            VerticalDivider(Modifier.height(32.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 val context = LocalContext.current
                 AppStatItem(app.sizeBytes.formatFileSize(context), "Размер")
