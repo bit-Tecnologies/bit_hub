@@ -66,6 +66,24 @@ class UpdateReceiver : BroadcastReceiver() {
             if (cursor.moveToFirst()) {
                 val statusIndex = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
                 if ((statusIndex != -1) && (cursor.getInt(statusIndex) == DownloadManager.STATUS_SUCCESSFUL)) {
+                    // Ставим только то, что скачано с доверенного адреса (релизы организации на GitHub).
+                    val sourceIndex = cursor.getColumnIndex(DownloadManager.COLUMN_URI)
+                    val sourceUrl = if (sourceIndex != -1) cursor.getString(sourceIndex) else null
+                    if (!DownloadPolicy.isTrustedApkUrl(sourceUrl)) {
+                        Log.e("bit_hub_updater", "[Receiver] Untrusted download source, install skipped")
+                        return
+                    }
+
+                    // Приложения каталога ставит MainViewModel после сверки пакета с каталогом;
+                    // здесь их не трогаем, иначе установка пройдёт в обход проверки.
+                    val localIndex = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
+                    val localPath = if (localIndex != -1) cursor.getString(localIndex)?.toUri()?.path else null
+                    val catalogDir = context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)?.absolutePath
+                    if (localPath != null && catalogDir != null && localPath.startsWith(catalogDir)) {
+                        Log.d("bit_hub_updater", "[Receiver] Catalog download, handled by app after verification")
+                        return
+                    }
+
                     val apkUri = downloadManager.getUriForDownloadedFile(downloadId)
                     val titleIndex = cursor.getColumnIndex(DownloadManager.COLUMN_TITLE)
                     val appName = if (titleIndex != -1) cursor.getString(titleIndex) else "Приложение"
