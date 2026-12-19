@@ -52,6 +52,7 @@ import com.bit.bithub.navigation.AppDestinations
 import com.bit.bithub.screens.*
 import com.bit.bithub.ui.theme.BitHubTheme
 import com.bit.bithub.ui.theme.ThemeMode
+import com.bit.bithub.util.ApkVerifier
 import com.bit.bithub.util.UpdateInstaller
 import com.bit.bithub.util.isWifiConnected
 import com.bit.bithub.util.vibrate
@@ -267,13 +268,15 @@ fun BitHubApp(
 
         val apkFile = viewModel.getApkFile(app.title)
         val pkg = app.packageName ?: ""
-        
+
         // Проверяем существующий файл
         if (apkFile.exists()) {
             val fileVersion = UpdateInstaller.getApkVersionCode(context, apkFile)
             if (fileVersion == null || fileVersion < app.versionCode) {
                 // Файл битый или версия старая - удаляем
                 apkFile.delete()
+            } else if (!ApkVerifier.verifyOrDelete(context, apkFile, pkg)) {
+                // Пакет внутри APK не совпал с каталогом - файл уже удалён, качаем заново
             } else {
                 // Файл актуальный - устанавливаем
                 UpdateInstaller.installApk(context, apkFile)

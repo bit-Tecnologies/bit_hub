@@ -167,6 +167,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val url = app.downloadUrl ?: ""
         val name = app.title
         if (url.isEmpty()) return
+        if (!com.bit.bithub.util.DownloadPolicy.isTrustedApkUrl(url)) {
+            Log.e("bit_hub_updater", "[Download] Untrusted download URL rejected for '$name'")
+            return
+        }
 
         viewModelScope.launch {
             try {
@@ -215,14 +219,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                         when (status) {
                             DownloadManager.STATUS_SUCCESSFUL -> {
-                                val apkUri = dm.getUriForDownloadedFile(id)
-                                if (apkUri != null) {
-                                    com.bit.bithub.util.UpdateInstaller.installApk(getApplication(), apkUri)
-                                } else {
-                                    val file = getApkFile(appsFromCloud.find { it.id == appId }?.title ?: "")
-                                    if (file.exists()) {
-                                        com.bit.bithub.util.UpdateInstaller.installApk(getApplication(), file)
-                                    }
+                                // Ставим только файл, проверенный по каталогу: пакет внутри APK обязан совпасть с package_name.
+                                val app = appsFromCloud.find { it.id == appId }
+                                val file = getApkFile(app?.title ?: "")
+                                if (file.exists() &&
+                                    com.bit.bithub.util.ApkVerifier.verifyOrDelete(getApplication(), file, app?.packageName)
+                                ) {
+                                    com.bit.bithub.util.UpdateInstaller.installApk(getApplication(), file)
                                 }
                                 downloadingProgress.remove(appId)
                                 downloadIdToAppId.remove(id)
