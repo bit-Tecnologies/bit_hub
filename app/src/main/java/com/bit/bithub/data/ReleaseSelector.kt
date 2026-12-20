@@ -7,10 +7,18 @@ package com.bit.bithub.data
  */
 object ReleaseSelector {
 
-    private val fileNameRegex = Regex("""bithub-(\d+)-v.*-release\.apk$""")
+    private val fileNameRegex = Regex("""bithub-(\d+)-v(.+)-release\.apk$""")
 
     fun extractVersionCode(fileName: String): Int? {
         return fileNameRegex.find(fileName)?.groupValues?.get(1)?.toIntOrNull()
+    }
+
+    /**
+     * Имя версии берётся из имени APK, а не из тега: у хотфикса с тем же именем версии тег
+     * получает суффикс с кодом (v0.0.2.14-17), и в интерфейс он попадать не должен.
+     */
+    fun extractVersionName(fileName: String): String? {
+        return fileNameRegex.find(fileName)?.groupValues?.get(2)?.takeIf { it.isNotBlank() }
     }
 
     fun pickLatestRelease(releases: List<GitHubRelease>): GitHubRelease? {

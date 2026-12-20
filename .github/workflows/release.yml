@@ -1,12 +1,13 @@
 name: Release
 
 # Только ручной запуск: Actions -> Release -> Run workflow.
-# tag — тег релиза (напр. v0.0.2.8); он должен совпадать с appVersionName в app/build.gradle.kts.
+# tag — тег релиза: v<appVersionName> (первый билд с таким именем) или v<appVersionName>-<appVersionCode>
+# (хотфикс: имя версии то же, поднят только код). Имя и код берутся из app/build.gradle.kts.
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Тег релиза (напр. v0.0.2.8)"
+        description: "Тег релиза (напр. v0.0.2.8, для хотфикса с тем же именем — v0.0.2.8-17)"
         required: true
         type: string
       notes:
@@ -36,14 +37,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check tag matches appVersionName
+      - name: Check tag and version code
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag }}
         run: |
           NAME=$(grep -oP 'val appVersionName = "\K[^"]+' app/build.gradle.kts)
           CODE=$(grep -oP 'val appVersionCode = \K[0-9]+' app/build.gradle.kts)
-          if [ "v$NAME" != "$TAG" ]; then
-            echo "::error::Тег $TAG не совпадает с appVersionName v$NAME в app/build.gradle.kts"
+          if [ "$TAG" != "v$NAME" ] && [ "$TAG" != "v$NAME-$CODE" ]; then
+            echo "::error::Тег $TAG не подходит: ожидается v$NAME или v$NAME-$CODE (appVersionName и appVersionCode из app/build.gradle.kts)"
+            exit 1
+          fi
+          # Android не ставит поверх сборку с тем же или меньшим versionCode, поэтому код обязан расти.
+          MAX=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].assets[].name' \
+            | grep -oP '^bithub-\K[0-9]+(?=-v)' | sort -n | tail -1 || true)
+          MAX=${MAX:-0}
+          if [ "$CODE" -le "$MAX" ]; then
+            echo "::error::appVersionCode $CODE не больше кода уже выпущенного релиза ($MAX). Поднимите appVersionCode."
             exit 1
           fi
           echo "VERSION_NAME=$NAME" >> "$GITHUB_ENV"

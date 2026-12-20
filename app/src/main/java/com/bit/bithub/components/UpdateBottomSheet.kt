@@ -37,7 +37,7 @@ fun UpdateBottomSheet(
                 .padding(bottom = 40.dp)
         ) {
             Text(
-                text = stringResource(R.string.update_title_version, updateInfo.versionName),
+                text = stringResource(R.string.update_title_version, updateInfo.displayVersion),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface

@@ -80,7 +80,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
                     isUpdatePromptVisible = true
                 } else {
                     val ignored = settingsRepository.lastIgnoredVersion.first()
-                    if (ignored != info.versionName) {
+                    if (ignored != info.ignoreKey) {
                         isUpdatePromptVisible = true
                     }
                 }
@@ -98,7 +98,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     fun dismissUpdate() {
         viewModelScope.launch {
             updateInfo?.let {
-                settingsRepository.setLastIgnoredVersion(it.versionName)
+                settingsRepository.setLastIgnoredVersion(it.ignoreKey)
             }
             isUpdatePromptVisible = false
         }

@@ -73,7 +73,7 @@ fun UpdateBanner(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Версия ${updateInfo.versionName}",
+                                text = "Версия ${updateInfo.displayVersion}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

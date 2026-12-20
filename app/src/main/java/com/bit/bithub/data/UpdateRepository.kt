@@ -77,7 +77,7 @@ class UpdateRepository(private val context: Context) {
                 return@withContext null
             }
 
-            val remoteVersionName = parseTagName(release.tagName)
+            val remoteVersionName = ReleaseSelector.extractVersionName(apkAsset.name) ?: parseTagName(release.tagName)
             val remoteVersionCode = ReleaseSelector.extractVersionCode(apkAsset.name)
 
             Log.d(tag, "[UpdateCheck] Remote: $remoteVersionName (code: $remoteVersionCode), Local: ${BuildConfig.VERSION_NAME} (code: ${BuildConfig.VERSION_CODE})")

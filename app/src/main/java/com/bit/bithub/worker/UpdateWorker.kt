@@ -69,8 +69,8 @@ class UpdateWorker(
 
             updateInfo?.let { info ->
                 val ignored = settingsRepository.lastIgnoredVersion.first()
-                if (ignored != info.versionName) {
-                    sendUpdateNotification(info.versionName)
+                if (ignored != info.ignoreKey) {
+                    sendUpdateNotification(info.displayVersion)
                 }
             }
 

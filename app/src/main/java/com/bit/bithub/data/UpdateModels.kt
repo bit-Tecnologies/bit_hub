@@ -26,4 +26,12 @@ data class UpdateInfo(
     val downloadUrl: String,
     val fileName: String,
     val fileSize: Long
-)
+) {
+    /** Ключ для «пропустить версию»: код, а не имя — у хотфиксов имя версии может повторяться. */
+    val ignoreKey: String
+        get() = versionCode?.toString() ?: versionName
+
+    /** Версия для интерфейса: «0.0.2.14 (17)». */
+    val displayVersion: String
+        get() = if (versionCode != null) "$versionName ($versionCode)" else versionName
+}
