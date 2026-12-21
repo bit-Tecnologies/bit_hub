@@ -4,11 +4,15 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.Text
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,10 +22,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bit.bithub.ui.theme.Motion
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val BrandBlue = Color(0xFF2C6CFF)
 
@@ -47,8 +55,14 @@ private const val STAGGER_MS = 90L
 private const val HOLD_MS = 150L
 private const val FADE_MS = Motion.Medium
 
+// Название продукта проявляется, пока собирается знак, и успевает к паузе перед растворением.
+private const val NAME_DELAY_MS = 330L
+private const val NAME_MS = 300
+private const val PRODUCT_NAME = "Hub"
+
 /**
- * Заставка на запуске: белый знак «bit.» собирается по буквам на синем фоне и растворяется.
+ * Заставка на запуске: белый знак «bit.» собирается по буквам на синем фоне, под ним проявляется
+ * название продукта «Hub», затем всё растворяется.
  * Показывается один раз за запуск процесса; когда закончилась, вызывает [onFinished].
  */
 @Composable
@@ -56,9 +70,14 @@ fun BrandSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val paths = remember { MARK_PATHS.map { PathParser().parsePathString(it).toPath() } }
     val letters = remember { paths.map { Animatable(0f) } }
     val overlay = remember { Animatable(1f) }
+    val nameAlpha = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
         coroutineScope {
+            launch {
+                delay(NAME_DELAY_MS)
+                nameAlpha.animateTo(1f, androidx.compose.animation.core.tween(NAME_MS, easing = Motion.Standard))
+            }
             letters.mapIndexed { index, anim ->
                 async {
                     delay(index * STAGGER_MS)
@@ -78,29 +97,40 @@ fun BrandSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
             .background(BrandBlue),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth(0.5f)
-                .aspectRatio(MARK_WIDTH / MARK_HEIGHT),
-        ) {
-            val scale = size.width / MARK_WIDTH
-            paths.forEachIndexed { index, path ->
-                val progress = letters[index].value
-                if (progress <= 0f) return@forEachIndexed
-                val bounds = path.getBounds()
-                val cx = (bounds.center.x - MARK_LEFT) * scale
-                val cy = (bounds.center.y - MARK_TOP) * scale
-                val lift = (1f - progress) * 10f * scale
-                val s = 0.85f + 0.15f * progress
-                withTransform({
-                    translate(left = 0f, top = lift)
-                    scale(s, s, pivot = Offset(cx, cy))
-                    scale(scale, scale, pivot = Offset.Zero)
-                    translate(left = -MARK_LEFT, top = -MARK_TOP)
-                }) {
-                    drawPath(path, Color.White.copy(alpha = progress))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth(0.5f)
+                    .aspectRatio(MARK_WIDTH / MARK_HEIGHT),
+            ) {
+                val scale = size.width / MARK_WIDTH
+                paths.forEachIndexed { index, path ->
+                    val progress = letters[index].value
+                    if (progress <= 0f) return@forEachIndexed
+                    val bounds = path.getBounds()
+                    val cx = (bounds.center.x - MARK_LEFT) * scale
+                    val cy = (bounds.center.y - MARK_TOP) * scale
+                    val lift = (1f - progress) * 10f * scale
+                    val s = 0.85f + 0.15f * progress
+                    withTransform({
+                        translate(left = 0f, top = lift)
+                        scale(s, s, pivot = Offset(cx, cy))
+                        scale(scale, scale, pivot = Offset.Zero)
+                        translate(left = -MARK_LEFT, top = -MARK_TOP)
+                    }) {
+                        drawPath(path, Color.White.copy(alpha = progress))
+                    }
                 }
             }
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = PRODUCT_NAME,
+                color = Color.White,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 6.sp,
+                modifier = Modifier.alpha(nameAlpha.value),
+            )
         }
     }
 }
