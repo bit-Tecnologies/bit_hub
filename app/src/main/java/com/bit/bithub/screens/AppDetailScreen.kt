@@ -164,7 +164,8 @@ fun AppDetailScreen(
                             progress = if (isDownloading) downloadProgress else null,
                             onClick = onInstall,
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = !isInstalled || needsUpdate || hasApk
+                            enabled = !isInstalled || needsUpdate || hasApk,
+                            installed = isInstalled && !needsUpdate
                         )
                     }
                 }
@@ -220,7 +221,8 @@ fun AppDetailScreen(
                         progress = if (isDownloading) downloadProgress else null,
                         onClick = onInstall,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        enabled = !isInstalled || needsUpdate || hasApk
+                        enabled = !isInstalled || needsUpdate || hasApk,
+                            installed = isInstalled && !needsUpdate
                     )
                 }
                 

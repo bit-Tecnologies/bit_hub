@@ -256,7 +256,8 @@ fun AppListItem(
                     text = buttonText,
                     progress = downloadProgress,
                     onClick = onInstallClick,
-                    enabled = !isInstalled || needsUpdate || hasApk
+                    enabled = !isInstalled || needsUpdate || hasApk,
+                    installed = isInstalled && !needsUpdate
                 )
             }
         }
