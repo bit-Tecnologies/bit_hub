@@ -11,7 +11,7 @@ plugins {
 
 // Версия приложения
 val appVersionName = "0.0.2.15"
-val appVersionCode = 17
+val appVersionCode = 18
 
 // Чтение ключей из secrets.properties
 val secrets = Properties()
