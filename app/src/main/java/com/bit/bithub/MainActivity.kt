@@ -42,6 +42,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.bit.bithub.components.BrandSplash
 import com.bit.bithub.components.UpdateBottomSheet
 import com.bit.bithub.data.App
 import com.bit.bithub.data.NetworkType
@@ -74,6 +75,11 @@ private fun isOldPackageInstalled(context: Context): Boolean {
 }
 
 class MainActivity : ComponentActivity() {
+
+    private companion object {
+        /** Заставка показывается один раз за запуск процесса, а не при каждом повороте экрана. */
+        var splashShown = false
+    }
 
     private var initialAppId by mutableStateOf<Long?>(null)
 
@@ -116,11 +122,29 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
+            var showSplash by remember { mutableStateOf(!splashShown && animationsEnabled()) }
+
             BitHubTheme(themeMode = currentTheme) {
-                BitHubApp(initialAppId = initialAppId, windowWidthSizeClass = windowSizeClass.widthSizeClass)
+                Box {
+                    BitHubApp(initialAppId = initialAppId, windowWidthSizeClass = windowSizeClass.widthSizeClass)
+                    if (showSplash) {
+                        BrandSplash(onFinished = {
+                            splashShown = true
+                            showSplash = false
+                        })
+                    }
+                }
             }
         }
     }
+
+    /** Если в системе отключены анимации, заставку не показываем. */
+    private fun animationsEnabled(): Boolean =
+        android.provider.Settings.Global.getFloat(
+            contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) > 0f
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
