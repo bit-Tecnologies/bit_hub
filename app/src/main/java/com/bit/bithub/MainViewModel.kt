@@ -180,7 +180,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val request = DownloadManager.Request(url.toUri())
                     .setTitle(name)
                     .setDescription(stateDownloadingText)
-                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                     .setDestinationInExternalFilesDir(getApplication(), Environment.DIRECTORY_DOWNLOADS, "$name.apk")
                     .setAllowedOverMetered(useMobile && !wifiOnly)
                     .setAllowedOverRoaming(useMobile && !wifiOnly)
