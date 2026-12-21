@@ -78,4 +78,31 @@ class ReleaseSelectorTest {
         assertEquals(12, ReleaseSelector.extractVersionCode("bithub-12-v0.0.2.10-release.apk"))
         assertNull(ReleaseSelector.extractVersionCode("not-an-apk.txt"))
     }
+
+    @Test
+    fun `extractVersionName parses the apk file name format`() {
+        assertEquals("0.0.2.10", ReleaseSelector.extractVersionName("bithub-12-v0.0.2.10-release.apk"))
+        assertEquals("0.0.2.14", ReleaseSelector.extractVersionName("bithub-17-v0.0.2.14-release.apk"))
+        assertNull(ReleaseSelector.extractVersionName("not-an-apk.txt"))
+        assertNull(ReleaseSelector.extractVersionName("bithub-12-v-release.apk"))
+    }
+
+    @Test
+    fun `hotfix with the same version name is picked by higher versionCode`() {
+        // Хотфикс: имя версии то же (0.0.2.14), поднят только код (16 -> 17). Тег у него с суффиксом.
+        val first = releaseWithApk("v0.0.2.14", 16)
+        val hotfix = GitHubRelease(
+            tagName = "v0.0.2.14-17",
+            assets = listOf(
+                GitHubAsset(
+                    name = "bithub-17-v0.0.2.14-release.apk",
+                    downloadUrl = "https://example.com/hotfix.apk",
+                    size = 1L,
+                )
+            )
+        )
+
+        assertEquals("v0.0.2.14-17", ReleaseSelector.pickLatestRelease(listOf(first, hotfix))?.tagName)
+        assertEquals("v0.0.2.14-17", ReleaseSelector.pickLatestRelease(listOf(hotfix, first))?.tagName)
+    }
 }

@@ -163,7 +163,7 @@ fun ProfileScreen(
                                             modifier = Modifier.padding(end = 8.dp)
                                         )
                                     }
-                                    Text(BuildConfig.VERSION_NAME)
+                                    Text("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                                 }
                             }
                         },
