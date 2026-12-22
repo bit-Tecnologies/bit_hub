@@ -203,6 +203,7 @@ fun WideAppCard(app: App, onClick: () -> Unit) {
 
 @Composable
 fun AppListItem(
+    modifier: Modifier = Modifier,
     app: App,
     isInstalled: Boolean,
     needsUpdate: Boolean,
@@ -212,7 +213,7 @@ fun AppListItem(
     onClick: () -> Unit
 ) {
     ListItem(
-        modifier = Modifier.clickable(
+        modifier = modifier.clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = ripple(),
             onClick = onClick

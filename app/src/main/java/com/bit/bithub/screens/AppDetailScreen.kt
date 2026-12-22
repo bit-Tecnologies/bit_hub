@@ -14,6 +14,14 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import com.bit.bithub.ui.theme.Motion
+import com.bit.bithub.ui.theme.animationsEnabled
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -137,37 +145,17 @@ fun AppDetailScreen(
                     AppStats(app)
                     Spacer(Modifier.height(24.dp))
                     
-                    val buttonText = getButtonText(needsUpdate, isInstalled, hasApk)
-                    
-                    if (isInstalled && !needsUpdate) {
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            Button(
-                                onClick = onOpen,
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text("Открыть")
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Button(
-                                onClick = onUninstall,
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                            ) {
-                                Text("Удалить")
-                            }
-                        }
-                    } else {
-                        DownloadButton(
-                            text = buttonText,
-                            progress = if (isDownloading) downloadProgress else null,
-                            onClick = onInstall,
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !isInstalled || needsUpdate || hasApk,
-                            installed = isInstalled && !needsUpdate
-                        )
-                    }
+                    DetailActions(
+                        modifier = Modifier.fillMaxWidth(),
+                        isInstalled = isInstalled,
+                        needsUpdate = needsUpdate,
+                        hasApk = hasApk,
+                        isDownloading = isDownloading,
+                        downloadProgress = downloadProgress,
+                        onInstall = onInstall,
+                        onOpen = onOpen,
+                        onUninstall = onUninstall
+                    )
                 }
                 
                 Spacer(Modifier.width(32.dp))
@@ -194,37 +182,17 @@ fun AppDetailScreen(
                 AppStats(app)
                 Spacer(Modifier.height(24.dp))
                 
-                val buttonText = getButtonText(needsUpdate, isInstalled, hasApk)
-                
-                if (isInstalled && !needsUpdate) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                        Button(
-                            onClick = onOpen,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text("Открыть")
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Button(
-                            onClick = onUninstall,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                        ) {
-                            Text("Удалить")
-                        }
-                    }
-                } else {
-                    DownloadButton(
-                        text = buttonText,
-                        progress = if (isDownloading) downloadProgress else null,
-                        onClick = onInstall,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        enabled = !isInstalled || needsUpdate || hasApk,
-                            installed = isInstalled && !needsUpdate
-                    )
-                }
+                DetailActions(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    isInstalled = isInstalled,
+                    needsUpdate = needsUpdate,
+                    hasApk = hasApk,
+                    isDownloading = isDownloading,
+                    downloadProgress = downloadProgress,
+                    onInstall = onInstall,
+                    onOpen = onOpen,
+                    onUninstall = onUninstall
+                )
                 
                 Spacer(Modifier.height(24.dp))
                 AppScreenshots(app)
@@ -365,5 +333,78 @@ private fun getButtonText(needsUpdate: Boolean, isInstalled: Boolean, hasApk: Bo
         isInstalled -> stringResource(R.string.btn_installed)
         hasApk -> stringResource(R.string.btn_install)
         else -> stringResource(R.string.btn_download)
+    }
+}
+
+
+/**
+ * Кнопки действий на экране приложения. После установки «Установлено ✓» остаётся
+ * на секунду-другую, затем плавно сменяется на «Открыть / Удалить».
+ */
+@Composable
+private fun DetailActions(
+    modifier: Modifier,
+    isInstalled: Boolean,
+    needsUpdate: Boolean,
+    hasApk: Boolean,
+    isDownloading: Boolean,
+    downloadProgress: Float,
+    onInstall: () -> Unit,
+    onOpen: () -> Unit,
+    onUninstall: () -> Unit
+) {
+    val installedNow = isInstalled && !needsUpdate
+    var wasInstalled by remember { mutableStateOf(installedNow) }
+    var holdDone by remember { mutableStateOf(false) }
+    val animate = animationsEnabled()
+
+    LaunchedEffect(installedNow) {
+        if (installedNow && !wasInstalled && animate) {
+            holdDone = true
+            delay(1_800)
+            holdDone = false
+        }
+        wasInstalled = installedNow
+    }
+
+    val showOpenRow = installedNow && !holdDone
+    AnimatedContent(
+        targetState = showOpenRow,
+        modifier = modifier,
+        transitionSpec = {
+            fadeIn(tween(Motion.Medium, easing = Motion.Standard)) togetherWith
+                fadeOut(tween(Motion.Short, easing = Motion.Standard))
+        },
+        label = "detail-actions"
+    ) { openRow ->
+        if (openRow) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = onOpen,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Открыть")
+                }
+                Spacer(Modifier.width(8.dp))
+                Button(
+                    onClick = onUninstall,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Удалить")
+                }
+            }
+        } else {
+            DownloadButton(
+                text = getButtonText(needsUpdate, isInstalled, hasApk),
+                progress = if (isDownloading) downloadProgress else null,
+                onClick = onInstall,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isInstalled || needsUpdate || hasApk,
+                installed = installedNow
+            )
+        }
     }
 }

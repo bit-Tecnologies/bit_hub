@@ -1,5 +1,15 @@
 package com.bit.bithub
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
+import com.bit.bithub.ui.theme.Motion
+import com.bit.bithub.ui.theme.animationsEnabled
 import android.Manifest
 import android.content.*
 import android.content.pm.PackageManager
@@ -419,95 +429,112 @@ fun BitHubApp(
                 }
             }
         ) {
-            val app = viewModel.appsFromCloud.find { it.id == selectedAppId }
+            val reduceMotion = !animationsEnabled()
+            AnimatedContent(
+                targetState = selectedAppId,
+                transitionSpec = {
+                    if (reduceMotion) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        val opening = targetState != null
+                        val shift = { width: Int -> if (opening) width / 14 else -width / 14 }
+                        (fadeIn(tween(Motion.Medium, Motion.Short, Motion.Standard)) +
+                            slideInHorizontally(tween(Motion.Long, easing = Motion.Standard), shift)) togetherWith
+                            fadeOut(tween(Motion.Short, easing = Motion.Standard))
+                    }
+                },
+                label = "screen"
+            ) { openedId ->
+                val app = viewModel.appsFromCloud.find { it.id == openedId }
             
-            if (app != null) {
-                val pkg = app.packageName
-                val isInstalled = pkg?.let { viewModel.installedApps.containsKey(it) } ?: false
-                val currentVersion = pkg?.let { viewModel.installedApps[it] } ?: 0
-                val isUpdate = isInstalled && app.versionCode > currentVersion
-                val progress = viewModel.downloadingProgress[app.id]
+                if (app != null) {
+                    val pkg = app.packageName
+                    val isInstalled = pkg?.let { viewModel.installedApps.containsKey(it) } ?: false
+                    val currentVersion = pkg?.let { viewModel.installedApps[it] } ?: 0
+                    val isUpdate = isInstalled && app.versionCode > currentVersion
+                    val progress = viewModel.downloadingProgress[app.id]
 
-                AppDetailScreen(
-                    app = app,
-                    isFavorite = viewModel.favorites.contains(app.id.toString()),
-                    isInstalled = isInstalled,
-                    needsUpdate = isUpdate,
-                    hasApk = viewModel.appsWithApk.contains(app.id),
-                    isDownloading = progress != null,
-                    downloadProgress = progress ?: 0f,
-                    windowWidthSizeClass = windowWidthSizeClass,
-                    onBack = {
-                        context.vibrate()
-                        selectedAppId = null
-                    },
-                    onToggleFavorite = {
-                        context.vibrate()
-                        viewModel.toggleFavorite(app)
-                    },
-                    onInstall = { handleInstallClick(app) },
-                    onDeleteApk = { viewModel.deleteApk(app) },
-                    onOpen = { pkg?.let { viewModel.openApp(context, it) } },
-                    onUninstall = { pkg?.let { viewModel.uninstallApp(context, it) } }
-                )
-            } else if (selectedAppId != null && viewModel.isLoading) {
-                // Если ID задан, но данные еще грузятся - ждем
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            } else if (viewModel.isLoading && viewModel.appsFromCloud.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            } else {
-                if (currentDestination == AppDestinations.HOME) {
-                    HomeScreen(
-                        apps = viewModel.appsFromCloud,
-                        categories = viewModel.categories,
+                    AppDetailScreen(
+                        app = app,
+                        isFavorite = viewModel.favorites.contains(app.id.toString()),
+                        isInstalled = isInstalled,
+                        needsUpdate = isUpdate,
+                        hasApk = viewModel.appsWithApk.contains(app.id),
+                        isDownloading = progress != null,
+                        downloadProgress = progress ?: 0f,
                         windowWidthSizeClass = windowWidthSizeClass,
-                        onAppClick = { appItem ->
+                        onBack = {
                             context.vibrate()
-                            selectedAppId = appItem.id
+                            selectedAppId = null
                         },
-                        onSearchClick = {
-                            currentDestination = AppDestinations.APPS
-                        },
-                        onProfileClick = {
+                        onToggleFavorite = {
                             context.vibrate()
-                            showProfileSheet = true
-                        }
+                            viewModel.toggleFavorite(app)
+                        },
+                        onInstall = { handleInstallClick(app) },
+                        onDeleteApk = { viewModel.deleteApk(app) },
+                        onOpen = { pkg?.let { viewModel.openApp(context, it) } },
+                        onUninstall = { pkg?.let { viewModel.uninstallApp(context, it) } }
                     )
+                } else if (openedId != null && viewModel.isLoading) {
+                    // Если ID задан, но данные еще грузятся - ждем
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else if (viewModel.isLoading && viewModel.appsFromCloud.isEmpty()) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 } else {
-                    StoreScreen(
-                        apps = when (currentDestination) {
-                            AppDestinations.GAMES -> viewModel.appsFromCloud.filter { it.category == "Игры" }
-                            AppDestinations.APPS -> viewModel.appsFromCloud.filter { it.category != "Игры" }
-                            else -> viewModel.appsFromCloud
-                        },
-                        categories = if (currentDestination == AppDestinations.GAMES) {
-                            viewModel.categories.filter { it == "Игры" || it == "Games" } // Simplifying for now, or just pass all
-                        } else {
-                            viewModel.categories.filter { it != "Игры" && it != "Games" }
-                        },
-                        isGamesTab = currentDestination == AppDestinations.GAMES,
-                        windowWidthSizeClass = windowWidthSizeClass,
-                        onAppClick = { appItem ->
-                            context.vibrate()
-                            selectedAppId = appItem.id
-                        },
-                        onInstallClick = { appItem -> handleInstallClick(appItem) },
-                        installedApps = viewModel.installedApps,
-                        appsWithApk = viewModel.appsWithApk.toSet(),
-                        downloadingIds = viewModel.downloadingProgress,
-                        onProfileClick = {
-                            context.vibrate()
-                            showProfileSheet = true
-                        },
-                        isRefreshing = viewModel.isLoading,
-                        onRefresh = { viewModel.loadData() },
-                        error = viewModel.errorMessage,
-                        onRetry = { viewModel.loadData() }
-                    )
+                    if (currentDestination == AppDestinations.HOME) {
+                        HomeScreen(
+                            apps = viewModel.appsFromCloud,
+                            categories = viewModel.categories,
+                            windowWidthSizeClass = windowWidthSizeClass,
+                            onAppClick = { appItem ->
+                                context.vibrate()
+                                selectedAppId = appItem.id
+                            },
+                            onSearchClick = {
+                                currentDestination = AppDestinations.APPS
+                            },
+                            onProfileClick = {
+                                context.vibrate()
+                                showProfileSheet = true
+                            }
+                        )
+                    } else {
+                        StoreScreen(
+                            apps = when (currentDestination) {
+                                AppDestinations.GAMES -> viewModel.appsFromCloud.filter { it.category == "Игры" }
+                                AppDestinations.APPS -> viewModel.appsFromCloud.filter { it.category != "Игры" }
+                                else -> viewModel.appsFromCloud
+                            },
+                            categories = if (currentDestination == AppDestinations.GAMES) {
+                                viewModel.categories.filter { it == "Игры" || it == "Games" } // Simplifying for now, or just pass all
+                            } else {
+                                viewModel.categories.filter { it != "Игры" && it != "Games" }
+                            },
+                            isGamesTab = currentDestination == AppDestinations.GAMES,
+                            windowWidthSizeClass = windowWidthSizeClass,
+                            onAppClick = { appItem ->
+                                context.vibrate()
+                                selectedAppId = appItem.id
+                            },
+                            onInstallClick = { appItem -> handleInstallClick(appItem) },
+                            installedApps = viewModel.installedApps,
+                            appsWithApk = viewModel.appsWithApk.toSet(),
+                            downloadingIds = viewModel.downloadingProgress,
+                            onProfileClick = {
+                                context.vibrate()
+                                showProfileSheet = true
+                            },
+                            isRefreshing = viewModel.isLoading,
+                            onRefresh = { viewModel.loadData() },
+                            error = viewModel.errorMessage,
+                            onRetry = { viewModel.loadData() }
+                        )
+                    }
                 }
             }
         }

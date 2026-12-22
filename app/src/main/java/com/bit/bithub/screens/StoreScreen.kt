@@ -3,6 +3,8 @@ package com.bit.bithub.screens
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import com.bit.bithub.ui.theme.cascadeIn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -199,12 +201,13 @@ private fun StoreContent(
             }
 
             if (windowWidthSizeClass == WindowWidthSizeClass.Compact) {
-                items(filteredApps) { app ->
+                itemsIndexed(filteredApps) { index, app ->
                     val pkg = app.packageName
                     val installedVersion = pkg?.let { installedApps[it] }
                     val needsUpdate = (installedVersion != null) && (app.versionCode > installedVersion)
 
                     AppListItem(
+                        modifier = Modifier.cascadeIn(index),
                         app = app,
                         isInstalled = installedVersion != null,
                         needsUpdate = needsUpdate,
