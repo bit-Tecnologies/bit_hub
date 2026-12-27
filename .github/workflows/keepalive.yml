@@ -2,8 +2,9 @@ name: bit Hub Supabase Keep-Alive
 
 on:
   schedule:
-    # Каждые 3 дня (бесплатный проект засыпает после 7 дней без активности)
-    - cron: '0 0 */3 * *'
+    # Каждые 6 часов. Одного запроса раз в 3 дня не хватило: Supabase прислал
+    # предупреждение о паузе. По их документации обычно нужно несколько запросов в день.
+    - cron: '17 */6 * * *'
   # Кнопка для ручного запуска
   workflow_dispatch:
 
@@ -24,16 +25,20 @@ jobs:
             exit 1
           fi
 
-          # Реальный запрос к таблице каталога. Без ключа шлюз отвечает 401,
+          # Реальные запросы к таблице каталога. Без ключа шлюз отвечает 401,
           # не доходя до базы, и это не считается активностью.
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" -m 30 \
-            -H "apikey: $ANON_KEY" \
-            -H "Authorization: Bearer $ANON_KEY" \
-            "https://${PROJECT_REF}.supabase.co/rest/v1/apps?select=id&limit=1" || true)
-          echo "HTTP status: $STATUS"
+          for i in 1 2 3 4 5; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" -m 30 \
+              -H "apikey: $ANON_KEY" \
+              -H "Authorization: Bearer $ANON_KEY" \
+              "https://${PROJECT_REF}.supabase.co/rest/v1/apps?select=id&limit=1" || true)
+            echo "Request $i: HTTP $STATUS"
+            [ "$STATUS" = "200" ] || break
+            sleep 5
+          done
 
           if [ "$STATUS" = "200" ]; then
-            echo "Database is active: catalog query succeeded."
+            echo "Database is active: catalog queries succeeded."
             exit 0
           fi
 
